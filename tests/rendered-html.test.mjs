@@ -271,6 +271,9 @@ test("tolera siglas parentéticas inconsistentes en submotivos de las actas", as
   const normalize = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
   const comparable = Function("norm", `${source}; return codeTextWithoutParenthetical;`)(normalize);
   assert.equal(comparable("PLAN DE SANEAMIENTO (BCR)"), comparable("PLAN DE SANEAMIENTO (BRC)"));
+  assert.match(script, /diagnosis:"BRUCELOSIS"[^\n]+submotive:"PLAN DE SANEAMIENTO \(BRC\)",submotiveCode:"5"/);
+  assert.doesNotMatch(script, /diagnosis:"BRUCELOSIS"[^\n]+submotive:"PLAN DE SANEAMIENTO \(BRC\)",submotiveCode:"16"/);
+  assert.match(script, /norm\(mapping\.diagnosis\)==="BRUCELOSIS"&&norm\(mapping\.submotive\)\.startsWith\("PLAN DE SANEAMIENTO"\)&&String\(mapping\.submotiveCode\)!=="5"/);
 });
 
 test("incluye el módulo SIGATM completo y sus recursos", async () => {

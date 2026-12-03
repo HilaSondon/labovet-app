@@ -32,7 +32,7 @@ defaultCodeMappings.push(
  {area:"PROGRAMA DE BRUCELOSIS BOVINA",diagnosis:"BRUCELOSIS",motive:"PLAN DE CONTROL DE BRUCELOSIS",motiveCode:"1494",motiveAlias:"MUESTREO DE BRUCELOSIS (465)",submotive:"REMUESTREO DE ANIMALES SOSPECHOSOS",submotiveCode:"21"},
  {area:"PROGRAMA DE BRUCELOSIS BOVINA",diagnosis:"BRUCELOSIS",motive:"PLAN DE CONTROL DE BRUCELOSIS",motiveCode:"1494",motiveAlias:"MUESTREO DE BRUCELOSIS (465)",submotive:"DETERMINACION OBLIGATORIA DE ESTATUS SANITARIO (DOES PREDIO NEGATIVO)",submotiveCode:"23"},
  {area:"PROGRAMA DE BRUCELOSIS BOVINA",diagnosis:"BRUCELOSIS",motive:"PLAN DE CONTROL DE BRUCELOSIS",motiveCode:"1494",motiveAlias:"MUESTREO DE BRUCELOSIS (465)",submotive:"DETERMINACION OBLIGATORIA DE ESTATUS SANITARIO (DOES PREDIO LIBRE)",submotiveCode:"69"},
- {area:"PROGRAMA DE BRUCELOSIS BOVINA",diagnosis:"BRUCELOSIS",motive:"PLAN DE CONTROL DE BRUCELOSIS",motiveCode:"1494",motiveAlias:"MUESTREO DE BRUCELOSIS (465)",submotive:"PLAN DE SANEAMIENTO (BRC)",submotiveCode:"16"},
+ {area:"PROGRAMA DE BRUCELOSIS BOVINA",diagnosis:"BRUCELOSIS",motive:"PLAN DE CONTROL DE BRUCELOSIS",motiveCode:"1494",motiveAlias:"MUESTREO DE BRUCELOSIS (465)",submotive:"PLAN DE SANEAMIENTO (BRC)",submotiveCode:"5"},
  {area:"PROGRAMA DE BRUCELOSIS BOVINA",diagnosis:"BRUCELOSIS",motive:"PLAN DE CONTROL DE BRUCELOSIS",motiveCode:"1494",motiveAlias:"MUESTREO DE BRUCELOSIS (465)",submotive:"REMUESTREO POR ANALISIS EPIDEMIOLOGICO",submotiveCode:"31"},
  {area:"PROGRAMA DE BRUCELOSIS BOVINA",diagnosis:"BRUCELOSIS",motive:"PLAN DE CONTROL DE BRUCELOSIS",motiveCode:"1494",motiveAlias:"MUESTREO DE BRUCELOSIS (465)",submotive:"RECERTIFICACION DE LIBRE",submotiveCode:"45"}
 );
@@ -65,6 +65,11 @@ function ensureCatalogMappings(){
       if(!codeMappings.some(m=>norm(m.diagnosis)===norm(base.diagnosis)&&String(m.motiveCode)===base.motiveCode&&String(m.submotiveCode)===submotiveCode)){
         codeMappings.push({...base,submotive,submotiveCode}); changed=true;
       }
+    }
+  }
+  for(const mapping of codeMappings){
+    if(norm(mapping.diagnosis)==="BRUCELOSIS"&&norm(mapping.submotive).startsWith("PLAN DE SANEAMIENTO")&&String(mapping.submotiveCode)!=="5"){
+      mapping.submotiveCode="5";changed=true;
     }
   }
   const requiredAliases=[
