@@ -39,7 +39,7 @@ defaultCodeMappings.push(
 function canonicalDiagnosis(name){const n=norm(name);if(n.includes("ANEMIA"))return"ANEMIAS";if(n.includes("BRUCELLA OVIS")||n.includes("BRUCELOSIS OVINA")||n.includes("EPIDIDIMITIS OVINA"))return"BRUCELOSIS OVINA";if(n.includes("BRUCELOSIS")||n==="BRUCELOSIS BOVINA")return"BRUCELOSIS";if(n.includes("AUJESZKY"))return"AUJESZKY";if(n.includes("INFLUENZA"))return"INFLUENZA AVIAR";const match=diagnosticCatalog.find(d=>norm(d.name)===n||d.matches.some(m=>n.includes(norm(m))));return match?.name||name}
 function migrateDiagnoses(items){if(!Array.isArray(items)||!items.length)return[];const source=items[0]?.techniques?items:items.reduce((groups,old)=>{const name=old.diagnosis||"";let group=groups.find(g=>norm(g.name)===norm(name));if(!group){group={name,techniques:[]};groups.push(group)}group.techniques.push({technique:old.technique||"",code:old.code||"",antigen:old.antigen||"",brand:old.brand||"",lot:old.lot||"",expiry:old.expiry||"",stamp:old.stamp||""});return groups},[]);return source.map(d=>({...d,name:canonicalDiagnosis(d.name),techniques:Array.isArray(d.techniques)?d.techniques:[]})).filter((d,i,a)=>diagnosticCatalog.some(x=>norm(x.name)===norm(d.name))&&a.findIndex(x=>norm(x.name)===norm(d.name))===i)}
 function load(){if(!useLocalLaboratoryCache)return structuredClone(defaults);try{const stored=JSON.parse(localStorage.getItem("vetconverLabProfile"))||{},vets=JSON.parse(localStorage.getItem("vetconverLabVets"))||stored.veterinarians||{};return{...structuredClone(defaults),...stored,diagnoses:migrateDiagnoses(stored.diagnoses),veterinarians:vets}}catch{return structuredClone(defaults)}}function persist(){if(!useLocalLaboratoryCache)return;localStorage.setItem("vetconverLabProfile",JSON.stringify(profile));localStorage.setItem("vetconverLabVets",JSON.stringify(profile.veterinarians))}
-let catalogs={},registryVets={},profile=load(),codeMappings=useLocalLaboratoryCache?(JSON.parse(localStorage.getItem("vetconverCodeMappings")||"null")||structuredClone(defaultCodeMappings)):structuredClone(defaultCodeMappings),act=null,samples=[],confirmatory=null,filter="all",confirmFilter="all",merged=[];
+let catalogs={},registryVets={},profile=load(),codeMappings=useLocalLaboratoryCache?(JSON.parse(localStorage.getItem("vetconverCodeMappings")||"null")||structuredClone(defaultCodeMappings)):structuredClone(defaultCodeMappings),act=null,samples=[],confirmatory=null,filter="all",confirmFilter="all",merged=[],mergeEntries=[];
 if(useLocalLaboratoryCache&&!localStorage.getItem("vetconverCodeMappingsVersion")){for(const seed of defaultCodeMappings)if(!codeMappings.some(m=>norm(m.diagnosis)===norm(seed.diagnosis)&&String(m.motiveCode)===String(seed.motiveCode)&&String(m.submotiveCode)===String(seed.submotiveCode)))codeMappings.push(structuredClone(seed));localStorage.setItem("vetconverCodeMappingsVersion","2");localStorage.setItem("vetconverCodeMappings",JSON.stringify(codeMappings))}
 function persistCodeMappings(){if(useLocalLaboratoryCache)localStorage.setItem("vetconverCodeMappings",JSON.stringify(codeMappings))}
 const motiveCatalogSeed=[
@@ -165,7 +165,7 @@ recognizedDiagnostic=function(){return configuredDiagnosticFor(act)};
 
 function upgradeProtocolHeader(){const oldGrid=document.querySelector(".report-grid"),oldPanel=oldGrid?.closest("section.panel"),header=document.querySelector(".report-header");if(!oldPanel||!header)return;const move=(inputId,placeholderId)=>{const input=$(inputId),placeholder=$(placeholderId);if(input&&placeholder)placeholder.replaceWith(input)};move("reportNumber","reportHeaderNumber");move("receivedDate","headerReceptionDate");move("startDate","headerStartDate");move("endDate","headerEndDate");move("vetName","headerVet");const directorWrap=document.createElement("label");directorWrap.className="report-director";directorWrap.innerHTML="<span>Director técnico</span>";directorWrap.append($("director"));$("reportLabName").after(directorWrap);const vetParagraph=$("vetName").closest("p"),cuitParagraph=document.createElement("p");cuitParagraph.innerHTML="<b>CUIT veterinario:</b>";cuitParagraph.append($("vetCuit"));vetParagraph.after(cuitParagraph);document.querySelector("#establishment")?.closest("p")?.remove();const conclusionPanel=document.createElement("section");conclusionPanel.className="panel conclusion-panel";const conclusionLabel=document.createElement("label");conclusionLabel.innerHTML="<span>Conclusión del protocolo</span>";conclusionLabel.append($("conclusion"));conclusionPanel.append(conclusionLabel);document.querySelector(".samples-panel").before(conclusionPanel);$("quickAddVet").classList.add("header-add-vet");vetParagraph.after($("quickAddVet"));for(const [id,field] of [["motive","motive"],["submotive","submotive"],["species","species"],["holderDetail","holder"],["renspa","renspa"],["locality","locality"],["headerSampleDate","sampleDate"]]){const el=$(id);el.contentEditable="true";el.dataset.actField=field;el.title="Hacé clic para corregir"}oldPanel.remove()}
 
-function refreshHeaderReview(){for(const id of ["reportNumber","receivedDate","startDate","endDate","director","vetName","conclusion"]){const el=$(id);if(el)el.classList.toggle("needs-review",!String(el.value||"").trim())}$("vetCuit")?.classList.toggle("needs-review",$("vetCuit").value.replace(/\D/g,"").length!==11);document.querySelectorAll("[data-act-field]").forEach(el=>el.classList.toggle("needs-review",!el.textContent.trim()||el.textContent.trim()==="—"))}
+function refreshHeaderReview(){for(const id of ["reportNumber","receivedDate","startDate","endDate","director","vetName","conclusion"]){const el=$(id);if(el)el.classList.toggle("needs-review",!String(el.value||"").trim())}$("vetCuit")?.classList.toggle("needs-review",$("vetCuit").value.replace(/\D/g,"").length!==11);document.querySelectorAll("[data-act-field]").forEach(el=>el.classList.toggle("needs-review",!el.textContent.trim()||el.textContent.trim()==="—"));refreshDateOrder()}
 syncReportHeader=function(){refreshHeaderReview()};
 document.addEventListener("input",e=>{if(e.target.dataset.actField&&act){act[e.target.dataset.actField]=e.target.textContent.trim();renderWarnings()}if(["reportNumber","vetName","vetCuit"].includes(e.target.id))refreshHeaderReview()});
 document.addEventListener("change",e=>{if(["receivedDate","startDate","endDate","director","conclusion"].includes(e.target.id)){refreshHeaderReview();renderSamples()}});
@@ -233,7 +233,7 @@ reviewVet.onclick=()=>{if(!$("vetName").value.trim())return toast("Completá el 
 saveVet.onclick=()=>{if(!vetVerified)return toast("Verificá primero el veterinario.");addVet($("vetName").value,$("vetCuit").value);toast("Veterinario guardado en tu lista.")};
 for(const id of ["vetName","vetCuit"])$(id).addEventListener("input",()=>{vetVerified=false;reviewVet.textContent="Confirmar veterinario sugerido";renderSamples()});
 const setActBeforeVetReview=setAct;setAct=function(next){vetVerified=false;setActBeforeVetReview(next);reviewVet.textContent="Confirmar veterinario sugerido";renderSamples()};
-const headerErrorsBeforeVet=headerErrors;headerErrors=function(){return [...headerErrorsBeforeVet(),...(!vetVerified?["Verificar veterinario"]:[]),...(act&&samples.length!==act.amount?["Revisar cantidad de muestras"]:[])]};
+const headerErrorsBeforeVet=headerErrors;headerErrors=function(){return [...headerErrorsBeforeVet(),...(!vetVerified?["Verificar veterinario"]:[]),...(act&&samples.length!==act.amount?["Revisar cantidad de muestras"]:[]),...dateOrderErrors().map(error=>error.message)]};
 const sampleErrorsBeforeReview=sampleErrors;sampleErrors=function(r){return sampleErrorsBeforeReview(r)+(sampleReader.ageCode(r.age,catalog("ages"))===""?1:0)};
 const negativeButton=document.createElement("button");negativeButton.type="button";negativeButton.textContent="Todas negativas";negativeButton.className="primary";
 document.querySelector(".samples-panel .panel-title").append(negativeButton);
@@ -286,9 +286,11 @@ sampleDateInput.addEventListener("change",()=>{
  if(!act)return;
  act.sampleDate=sampleDateInput.value?sampleDateInput.value.split("-").reverse().join("/"):"";
  sampleDateInput.classList.toggle("needs-review",!sampleDateInput.value);
- renderWarnings();renderAvailability();
+ refreshDateOrder();renderWarnings();renderAvailability();
 });
-const setActBeforeCalendar=setAct;setAct=function(next){setActBeforeCalendar(next);sampleDateInput.value=isoDate(next.sampleDate);sampleDateInput.classList.toggle("needs-review",!sampleDateInput.value)};
+function dateOrderErrors(){const ordered=[{id:"headerSampleDate",label:"toma",value:sampleDateInput.value},{id:"receivedDate",label:"recepción",value:$("receivedDate").value},{id:"startDate",label:"inicio",value:$("startDate").value},{id:"endDate",label:"finalización",value:$("endDate").value}],errors=[];for(let i=0;i<ordered.length-1;i++){const current=ordered[i],next=ordered[i+1];if(current.value&&next.value&&current.value>next.value)errors.push({ids:[current.id,next.id],message:`La fecha de ${current.label} no puede ser posterior a la fecha de ${next.label}.`})}return errors}
+function refreshDateOrder(){const warning=$("dateOrderWarning");if(!warning)return[];for(const id of ["headerSampleDate","receivedDate","startDate","endDate"])$(id)?.classList.remove("date-order-error");const errors=dateOrderErrors();for(const error of errors)for(const id of error.ids)$(id)?.classList.add("date-order-error");warning.hidden=!errors.length;warning.innerHTML=errors.map(error=>`<span>${error.message}</span>`).join("");return errors}
+const setActBeforeCalendar=setAct;setAct=function(next){setActBeforeCalendar(next);sampleDateInput.value=isoDate(next.sampleDate);sampleDateInput.classList.toggle("needs-review",!sampleDateInput.value);refreshDateOrder()};
 const updateVetBeforeHighlight=updateVetActions;updateVetActions=function(){updateVetBeforeHighlight();vetActions.classList.toggle("pending-review",!vetVerified)};
 const confirmVetBeforeHighlight=reviewVet.onclick;reviewVet.onclick=()=>{confirmVetBeforeHighlight();updateVetActions()};
 
@@ -487,37 +489,50 @@ $('closeProtocolBottom').onclick=()=>{clearSampleSearch();closeProtocol()};
 // Prevent accidental removal of a configured technique.
 $('diagnosesList').addEventListener('click',event=>{const remove=event.target.closest('[data-remove-technique]');if(remove&&!window.confirm('¿Eliminar esta técnica de Mis datos? Se perderán su código y datos habituales.'))event.stopImmediatePropagation()},true);
 
-// Merge only valid, unique laboratory reports and show why download is blocked.
+// Merge only valid, unique laboratory reports and let the user remove unwanted copies.
 function mergeReportDetails(item){
  const sample=item.muestra,date=String(sample.fechaDeToma||sample.fechaDeRecepcion||''),dateLabel=/^\d{4}-\d{2}-\d{2}/.test(date)?date.slice(0,10).split('-').reverse().join('/'):date||'sin fecha';
  const analyses=sample.analisis.map(analysis=>{const code=String(analysis.codigoEnsayo||''),diagnosis=profile.diagnoses.find(d=>d.techniques.some(t=>String(t.code)===code)),technique=diagnosis?.techniques.find(t=>String(t.code)===code);return diagnosis?`${diagnosis.name} (${technique.technique})`:`Ensayo ${code||'sin código'}`}).join(', ');
  const quantity=Number(sample.cantidadDeLote)||sample.analisis[0]?.subMuestras?.length||0;
  return `N° de protocolo: ${item.numeroInforme} · Fecha de toma: ${dateLabel} · Cantidad: ${quantity} · Análisis: ${analyses||'sin indicar'}`;
 }
-readJsonFiles=async function(files){
- merged=[];const reports=[],seen=new Map(),duplicates=new Set();
- for(const file of files){
-  try{
-   if(!/\.json$/i.test(file.name)&&file.type!=='application/json')throw Error('el archivo debe ser JSON');
-   const parsed=JSON.parse(await file.text()),items=Array.isArray(parsed)?parsed:[parsed];
-   if(!items.length||!items.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&item.muestra&&Array.isArray(item.muestra.analisis)&&String(item.numeroInforme||'').trim()))throw Error('falta el número de informe o la estructura de análisis');
-   for(const item of items){const number=String(item.numeroInforme).trim(),lab=String(item.codigoLaboratorio||'').trim(),key=`${lab}|${number}`;if(seen.has(key))duplicates.add(`${lab||'Laboratorio sin código'} · ${number}`);else seen.set(key,file.name);merged.push(item)}
-   reports.push({name:file.name,ok:true,items});
-  }catch(error){reports.push({name:file.name,ok:false,error:error.message})}
- }
+function mergeProtocolKey(item){return`${String(item.codigoLaboratorio||'').trim()}|${String(item.numeroInforme||'').trim()}`}
+function mergeModifiedLabel(value){return value?new Date(value).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'}):'fecha desconocida'}
+function renderMergeState(){
+ merged=mergeEntries.filter(entry=>entry.ok).flatMap(entry=>entry.items);
+ const groups=new Map();
+ for(const entry of mergeEntries.filter(entry=>entry.ok))entry.items.forEach((item,index)=>{const key=mergeProtocolKey(item),rows=groups.get(key)||[];rows.push({entry,index,item,id:`${entry.id}:${index}`});groups.set(key,rows)});
+ const duplicateGroups=[...groups.values()].filter(rows=>rows.length>1),duplicates=new Set(duplicateGroups.map(rows=>mergeProtocolKey(rows[0].item))),latest=new Set(duplicateGroups.map(rows=>rows.reduce((chosen,row)=>row.entry.lastModified>=chosen.entry.lastModified?row:chosen).id));
  $('mergeEmpty').classList.add('merge-loaded');$('mergeSummary').hidden=false;
- $('mergeFiles').textContent=reports.filter(report=>report.ok).length;
+ $('mergeFiles').textContent=mergeEntries.filter(entry=>entry.ok).length;
  $('mergeReports').textContent=merged.length;
  $('mergeSamples').textContent=merged.reduce((total,report)=>total+(Number(report.muestra.cantidadDeLote)||report.muestra.analisis[0]?.subMuestras?.length||0),0);
  $('mergeDuplicates').textContent=duplicates.size;
  const list=$('mergeList');list.replaceChildren();
- for(const report of reports){const item=document.createElement('li'),name=document.createElement('strong');name.textContent=`${report.ok?'✓':'⚠'} ${report.name}`;item.append(name);if(report.ok){for(const protocol of report.items){const detail=document.createElement('div');detail.className='merge-report-detail';detail.textContent=mergeReportDetails(protocol);item.append(detail)}}else{const error=document.createElement('div');error.className='merge-report-detail merge-duplicate';error.textContent=report.error;item.append(error)}list.append(item)}
- for(const duplicate of duplicates){const item=document.createElement('li');item.className='merge-duplicate';item.textContent=`⚠ Protocolo repetido: ${duplicate}`;list.append(item)}
- $('mergeDownload').disabled=!merged.length||duplicates.size>0||reports.some(report=>!report.ok);
+ for(const entry of mergeEntries){
+  const listItem=document.createElement('li'),head=document.createElement('div'),name=document.createElement('strong'),modified=document.createElement('small');head.className='merge-file-head';name.textContent=`${entry.ok?'✓':'⚠'} ${entry.name}`;modified.textContent=`Archivo modificado: ${mergeModifiedLabel(entry.lastModified)}`;head.append(name,modified);listItem.append(head);
+  if(entry.ok){entry.items.forEach((protocol,index)=>{const id=`${entry.id}:${index}`,row=document.createElement('div'),detail=document.createElement('span'),actions=document.createElement('span'),remove=document.createElement('button'),key=mergeProtocolKey(protocol);row.className=`merge-report-row${duplicates.has(key)?' merge-report-duplicate':''}`;detail.className='merge-report-detail';detail.textContent=mergeReportDetails(protocol);actions.className='merge-report-actions';if(latest.has(id)){const badge=document.createElement('em');badge.textContent='Archivo más reciente';badge.title='Según la fecha de modificación informada por esta computadora';actions.append(badge)}remove.type='button';remove.className='merge-remove';remove.textContent='Eliminar';remove.dataset.removeMergeEntry=entry.id;remove.dataset.removeMergeProtocol=String(index);actions.append(remove);row.append(detail,actions);listItem.append(row)})}
+  else{const row=document.createElement('div'),error=document.createElement('span'),remove=document.createElement('button');row.className='merge-report-row merge-report-duplicate';error.className='merge-report-detail';error.textContent=entry.error;remove.type='button';remove.className='merge-remove';remove.textContent='Eliminar';remove.dataset.removeMergeEntry=entry.id;row.append(error,remove);listItem.append(row)}
+  list.append(listItem);
+ }
+ $('mergeDownload').disabled=!merged.length||duplicates.size>0||mergeEntries.some(entry=>!entry.ok);
+}
+readJsonFiles=async function(files){
+ mergeEntries=[];
+ for(const [fileIndex,file] of files.entries()){
+  try{
+   if(!/\.json$/i.test(file.name)&&file.type!=='application/json')throw Error('el archivo debe ser JSON');
+   const parsed=JSON.parse(await file.text()),items=Array.isArray(parsed)?parsed:[parsed];
+   if(!items.length||!items.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&item.muestra&&Array.isArray(item.muestra.analisis)&&String(item.numeroInforme||'').trim()))throw Error('falta el número de informe o la estructura de análisis');
+   mergeEntries.push({id:`merge-${Date.now()}-${fileIndex}`,name:file.name,lastModified:Number(file.lastModified)||0,ok:true,items});
+  }catch(error){mergeEntries.push({id:`merge-${Date.now()}-${fileIndex}`,name:file.name,lastModified:Number(file.lastModified)||0,ok:false,error:error.message,items:[]})}
+ }
+ renderMergeState();
 };
 async function loadMergeFiles(files){if(!files.length)return;try{await readJsonFiles(files);if($('mergeDownload').disabled)toast(merged.length?'Hay protocolos repetidos o archivos inválidos. Revisá la lista.':'No se encontraron protocolos JSON válidos.')}catch(error){toast('No se pudieron leer los JSON: '+error.message)}}
 $('selectJsonButton').onclick=()=>$('jsonFiles').click();
-$('mergeClose').onclick=()=>{merged=[];$('jsonFiles').value='';$('mergeList').replaceChildren();$('mergeSummary').hidden=true;$('mergeEmpty').hidden=false;$('mergeEmpty').classList.remove('merge-loaded','drag-over');$('mergeDownload').disabled=true;for(const id of ['mergeFiles','mergeReports','mergeSamples','mergeDuplicates'])$(id).textContent='0'};
+$('mergeClose').onclick=()=>{merged=[];mergeEntries=[];$('jsonFiles').value='';$('mergeList').replaceChildren();$('mergeSummary').hidden=true;$('mergeEmpty').hidden=false;$('mergeEmpty').classList.remove('merge-loaded','drag-over');$('mergeDownload').disabled=true;for(const id of ['mergeFiles','mergeReports','mergeSamples','mergeDuplicates'])$(id).textContent='0'};
+$('mergeList').addEventListener('click',event=>{const button=event.target.closest('[data-remove-merge-entry]');if(!button)return;const entryIndex=mergeEntries.findIndex(entry=>entry.id===button.dataset.removeMergeEntry);if(entryIndex<0)return;const protocolIndex=button.dataset.removeMergeProtocol;if(protocolIndex===undefined)mergeEntries.splice(entryIndex,1);else{mergeEntries[entryIndex].items.splice(Number(protocolIndex),1);if(!mergeEntries[entryIndex].items.length)mergeEntries.splice(entryIndex,1)}if(!mergeEntries.length){$('mergeClose').click();return}renderMergeState()});
 $('jsonFiles').onchange=event=>{const files=[...event.target.files];event.target.value='';loadMergeFiles(files)};
 const mergeDropZone=$('mergeEmpty');let mergeDragDepth=0;
 mergeDropZone.addEventListener('dragenter',event=>{if(![...event.dataTransfer.types].includes('Files'))return;event.preventDefault();mergeDragDepth++;mergeDropZone.classList.add('drag-over')});

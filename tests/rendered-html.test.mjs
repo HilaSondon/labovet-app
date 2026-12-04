@@ -224,6 +224,21 @@ test("el protocolo inicia en la fecha de recepción y finaliza hoy", async () =>
   assert.match(script, /\$\("receivedDate"\)\.value=receptionDate;\$\("startDate"\)\.value=receptionDate;\$\("endDate"\)\.value=today\(\)/);
 });
 
+test("bloquea solamente el JSON cuando las fechas no respetan el orden cronológico", async () => {
+  const [html, script, css] = await Promise.all([
+    readFile(new URL("public/laboratory/index.html", root), "utf8"),
+    readFile(new URL("public/laboratory/app.js", root), "utf8"),
+    readFile(new URL("public/laboratory/profile.css", root), "utf8"),
+  ]);
+  assert.match(html, /id="dateOrderWarning"[^>]*hidden/);
+  assert.match(script, /function dateOrderErrors\(\)/);
+  assert.match(script, /current\.value&&next\.value&&current\.value>next\.value/);
+  assert.doesNotMatch(script, /current\.value>=next\.value/);
+  assert.match(script, /\.\.\.dateOrderErrors\(\)\.map\(error=>error\.message\)/);
+  assert.match(script, /classList\.add\("date-order-error"\)/);
+  assert.match(css, /\.date-order-error\{/);
+});
+
 test("la unión de JSON permite selección y arrastre múltiple con detalle por protocolo", async () => {
   const [html, script] = await Promise.all([
     readFile(new URL("public/laboratory/index.html", root), "utf8"),
@@ -234,6 +249,11 @@ test("la unión de JSON permite selección y arrastre múltiple con detalle por 
   assert.match(script, /\$\('mergeClose'\)\.onclick=.*merged=\[\]/);
   assert.match(script, /mergeDropZone\.addEventListener\('drop'/);
   assert.match(script, /loadMergeFiles\(\[\.\.\.event\.dataTransfer\.files\]\)/);
+  assert.match(script, /lastModified:Number\(file\.lastModified\)\|\|0/);
+  assert.match(script, /badge\.textContent='Archivo más reciente'/);
+  assert.match(script, /data-remove-merge-entry/);
+  assert.match(script, /mergeEntries\[entryIndex\]\.items\.splice/);
+  assert.match(script, /renderMergeState\(\)/);
   for (const field of ["numeroInforme", "fechaDeToma", "cantidadDeLote", "codigoEnsayo"]) {
     assert.match(script, new RegExp(field));
   }
