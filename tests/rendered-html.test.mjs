@@ -251,6 +251,8 @@ test("la unión de JSON permite selección y arrastre múltiple con detalle por 
   assert.match(script, /loadMergeFiles\(\[\.\.\.event\.dataTransfer\.files\]\)/);
   assert.match(script, /lastModified:Number\(file\.lastModified\)\|\|0/);
   assert.match(script, /badge\.textContent='Archivo más reciente'/);
+  assert.match(script, /alert\.textContent='⚠ Protocolo repetido'/);
+  assert.match(script, /alert\.className='merge-duplicate-alert'/);
   assert.match(script, /data-remove-merge-entry/);
   assert.match(script, /mergeEntries\[entryIndex\]\.items\.splice/);
   assert.match(script, /renderMergeState\(\)/);
