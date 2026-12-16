@@ -580,8 +580,14 @@ test("ofrece guías separadas para VetConver y SIGATM", async () => {
   assert.match(page, /Cómo usar VetConver/);
   assert.match(page, /key="sigatm-guide"/);
   assert.match(page, /key="vetconver-guide"/);
-  assert.match(guide, /03123135 YEGUA LIBRETA/);
-  assert.match(guide, /Ingresá a Actas DNSA/);
+  assert.match(guide, /LIBRETA 03123135 YEGUA/);
+  assert.doesNotMatch(guide, /03123135 YEGUA LIBRETA/);
+  assert.match(guide, /Ingresá a la página de ARCA/);
+  assert.match(guide, /Ingresá a ARCA con tu CUIT y clave fiscal/);
+  assert.match(guide, /Entrá al servicio “SIGATM”/);
+  assert.match(guide, /panel lateral izquierdo, pulsá “Actas DNSA”/);
+  assert.doesNotMatch(guide, /Usuario GDE y Documento GDE/);
+  assert.match(guide, /Excel descargado desde VetConver/);
   assert.match(guide, /ícono de tres líneas/);
   assert.match(guide, /nueva Acta DNSA/i);
 });
