@@ -207,6 +207,14 @@ test("el acta PDF se selecciona o arrastra en la zona vacía sin ejemplo de bruc
   assert.match(script, /loadActaFile\(files\[0\]\)/);
 });
 
+test("lee las muestras aunque la columna Animal del acta esté vacía", async () => {
+  const parser = await readFile(new URL("app/api/laboratory/parse-pdf/route.ts", root), "utf8");
+  assert.match(parser, /const animalAnchors = body\.filter/);
+  assert.match(parser, /const tubeAnchors = body\.filter/);
+  assert.match(parser, /\^\\d\+\$\/\.test\(item\.text\.trim\(\)\)/);
+  assert.match(parser, /const anchors = animalAnchors\.length \? animalAnchors : tubeAnchors/);
+});
+
 test("los menús de cambios masivos se ubican según el espacio disponible", async () => {
   const [script, css] = await Promise.all([
     readFile(new URL("public/laboratory/app.js", root), "utf8"),
